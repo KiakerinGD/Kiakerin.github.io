@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-board="classic">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aperturas de Ajedrez — Entrenador Interactivo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="dark"] {
+      --bg-main: #312e2b;
+      --bg-sidebar: #262421;
+      --bg-panel: #262421;
+      --bg-card: #2c2926;
+      --bg-hover: #3b3732;
+      --bg-input: #1b1917;
+      --accent: #81b64c;
+      --accent-hover: #a3d160;
+      --accent-dark: #45753c;
+      --text-primary: #ffffff;
+      --text-secondary: #bababa;
+      --text-muted: #8b8987;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
+      --btn-sec-bg: #3d3a36;
+      --btn-sec-hover: #4b4742;
+      --btn-sec-shadow: #23211e;
+      --danger: #e5484d;
+      --danger-hover: #f2555a;
+      --radius: 10px;
+    }
+
+    [data-theme="light"] {
+      --bg-main: #f3f3ef;
+      --bg-sidebar: #ffffff;
+      --bg-panel: #ffffff;
+      --bg-card: #f8f8f5;
+      --bg-hover: #ecece6;
+      --bg-input: #e2e2da;
+      --accent: #6ea33a;
+      --accent-hover: #7cb342;
+      --accent-dark: #4c7724;
+      --text-primary: #262421;
+      --text-secondary: #5c5955;
+      --text-muted: #7f7c77;
+      --border-subtle: rgba(0, 0, 0, 0.09);
+      --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.1);
+      --btn-sec-bg: #e5e5de;
+      --btn-sec-hover: #d8d8cf;
+      --btn-sec-shadow: #c2c2b8;
+    }
+
+    /* Board Themes */
+    [data-board="classic"] {
+      --sq-light: #ebecd0;
+      --sq-dark: #779556;
+      --sq-highlight: rgba(246, 246, 105, 0.55);
+      --sq-selected: rgba(246, 246, 105, 0.72);
+      --sq-error: rgba(229, 72, 77, 0.65);
+      --sq-guide-from: rgba(129, 182, 76, 0.55);
+      --sq-guide-to: rgba(129, 182, 76, 0.78);
+    }
+
+    [data-board="wood"] {
+      --sq-light: #f0d9b5;
+      --sq-dark: #b58863;
+      --sq-highlight: rgba(255, 224, 102, 0.52);
+      --sq-selected: rgba(255, 224, 102, 0.7);
+      --sq-error: rgba(229, 72, 77, 0.65);
+      --sq-guide-from: rgba(129, 182, 76, 0.52);
+      --sq-guide-to: rgba(129, 182, 76, 0.75);
+    }
+
+    [data-board="ice"] {
+      --sq-light: #dee3e6;
+      --sq-dark: #6089a9;
+      --sq-highlight: rgba(247, 232, 117, 0.55);
+      --sq-selected: rgba(247, 232, 117, 0.72);
+      --sq-error: rgba(229, 72, 77, 0.65);
+      --sq-guide-from: rgba(94, 198, 128, 0.52);
+      --sq-guide-to: rgba(94, 198, 128, 0.76);
+    }
+
+    [data-board="slate"] {
+      --sq-light: #c8ccd0;
+      --sq-dark: #5c636a;
+      --sq-highlight: rgba(246, 246, 105, 0.5);
+      --sq-selected: rgba(246, 246, 105, 0.68);
+      --sq-error: rgba(229, 72, 77, 0.65);
+      --sq-guide-from: rgba(129, 182, 76, 0.55);
+      --sq-guide-to: rgba(129, 182, 76, 0.76);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* ================= MENU PRINCIPAL ================= */
+    .menu-screen {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      position: relative;
+    }
+
+    .menu-topbar {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 580px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 36px 32px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .menu-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-logo {
+      width: 68px;
+      height: 68px;
+      background: var(--accent);
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 5px 0 var(--accent-dark);
+    }
+
+    .menu-title {
+      font-size: clamp(26px, 4vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .menu-subtitle {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      max-width: 440px;
+    }
+
+    .menu-progress-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 14px 18px;
+      text-align: left;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-input);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .menu-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .menu-action-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 18px 16px;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .menu-action-btn:active { transform: translateY(2px); }
+
+    .menu-action-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 4px 0 var(--accent-dark);
+    }
+    .menu-action-primary:hover { background: var(--accent-hover); }
+
+    .menu-action-secondary {
+      background: var(--btn-sec-bg);
+      color: var(--text-primary);
+      box-shadow: 0 4px 0 var(--btn-sec-shadow);
+    }
+    .menu-action-secondary:hover { background: var(--btn-sec-hover); }
+
+    .menu-action-icon { font-size: 26px; line-height: 1; }
+    .menu-action-title { font-size: 16px; font-weight: 800; }
+    .menu-action-desc { font-size: 12px; opacity: 0.85; font-weight: 500; }
+
+    /* ================= VISTA ENTRENADOR ================= */
+    .app-screen {
+      display: none;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app-screen.active { display: flex; }
+    .menu-screen.hidden { display: none; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 290px;
+      min-width: 250px;
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      z-index: 20;
+      transition: transform 0.25s ease, background-color 0.2s ease;
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 0 var(--accent-dark);
+      flex-shrink: 0;
+    }
+
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .brand-sub { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+
+    .sidebar-progress {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+    }
+
+    .openings-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .openings-list::-webkit-scrollbar,
+    .info-panel::-webkit-scrollbar { width: 6px; }
+    .openings-list::-webkit-scrollbar-thumb,
+    .info-panel::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 999px; }
+
+    .opening-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      padding: 9px 10px;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .opening-item:hover { background: var(--bg-hover); }
+    .opening-item.active {
+      background: rgba(129, 182, 76, 0.16);
+      border-color: rgba(129, 182, 76, 0.45);
+    }
+
+    .opening-info { min-width: 0; flex: 1; }
+    .opening-name-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+    .opening-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eco-mini {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin-right: 4px;
+    }
+
+    .side-badge {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .side-white { background: #eeeed2; color: #262421; border: 1px solid rgba(0, 0, 0, 0.15); }
+    .side-black { background: #1a1917; color: #f0f0f0; border: 1px solid rgba(255, 255, 255, 0.25); }
+
+    .opening-moves-preview {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .check-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: var(--bg-input);
+      color: transparent;
+      border: 1px solid var(--border-subtle);
+      font-size: 11px;
+      font-weight: 800;
+      transition: all 0.2s ease;
+    }
+    .opening-item.completed .check-badge {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Main Content - fits 100vh without scrolling */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+      padding: 12px 18px;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      flex-shrink: 0;
+    }
+
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .menu-btn-mobile { display: none; }
+
+    .icon-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+      font-family: inherit;
+    }
+    .icon-btn:hover { background: var(--bg-hover); }
+
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: auto minmax(280px, 390px);
+      justify-content: center;
+      gap: 20px;
+      align-items: start;
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+
+    /* Board Column sized so Next/Previous ALWAYS fit above the fold */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .board-topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-panel);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      gap: 3px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .mode-btn:hover { color: var(--text-primary); }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 0 var(--accent-dark);
+    }
+
+    .board-wrapper {
+      position: relative;
+      /* Guarantees topbar + board + Next/Prev buttons fit cleanly in 100vh */
+      width: min(calc(100vh - 180px), 560px);
+      height: min(calc(100vh - 180px), 560px);
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      user-select: none;
+      touch-action: none;
+    }
+
+    .chessboard {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      position: relative;
+    }
+
+    .square {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .square.light { background-color: var(--sq-light); }
+    .square.dark { background-color: var(--sq-dark); }
+
+    .square::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transition: background-color 0.12s ease;
+    }
+
+    .square.last-move::after { background-color: var(--sq-highlight); }
+    .square.selected::after { background-color: var(--sq-selected); }
+    .square.drag-over::after { box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.85); }
+    .square.error-flash::after {
+      background-color: var(--sq-error);
+      box-shadow: inset 0 0 0 4px #e5484d;
+    }
+    .square.guide-from::after {
+      background-color: var(--sq-guide-from);
+      box-shadow: inset 0 0 0 3px rgba(69, 117, 60, 0.9);
+    }
+    .square.guide-to::after {
+      background-color: var(--sq-guide-to);
+      box-shadow: inset 0 0 0 3px #fff;
+    }
+
+    .coord-rank {
+      position: absolute;
+      top: 3px;
+      left: 4px;
+      font-size: clamp(9px, 1.3vw, 11.5px);
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 2;
+      line-height: 1;
+    }
+
+    .coord-file {
+      position: absolute;
+      bottom: 2px;
+      right: 4px;
+      font-size: clamp(9px, 1.3vw, 11.5px);
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 2;
+      line-height: 1;
+    }
+
+    .square.light .coord-rank, .square.light .coord-file { color: var(--sq-dark); }
+    .square.dark .coord-rank, .square.dark .coord-file { color: var(--sq-light); }
+
+    .hint-dot {
+      position: absolute;
+      width: 28%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .hint-ring {
+      position: absolute;
+      width: 84%;
+      height: 84%;
+      border-radius: 50%;
+      border: 5px solid rgba(0, 0, 0, 0.24);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .piece {
+      width: 88%;
+      height: 88%;
+      position: relative;
+      z-index: 5;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.24));
+    }
+
+    .piece.is-dragging-source { opacity: 0.25; }
+
+    .dragging-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.08);
+      filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.42));
+      will-change: left, top;
+    }
+
+    .arrow-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .board-controls {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.12s ease;
+      font-family: inherit;
+      flex: 1;
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+    .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 3px 0 var(--accent-dark); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-dark); }
+
+    .btn-secondary { background: var(--btn-sec-bg); color: var(--text-primary); box-shadow: 0 3px 0 var(--btn-sec-shadow); }
+    .btn-secondary:hover:not(:disabled) { background: var(--btn-sec-hover); }
+    .btn-secondary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--btn-sec-shadow); }
+
+    .btn-danger { background: var(--danger); color: #fff; box-shadow: 0 3px 0 #9f272b; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+
+    /* Info Panel - scrolls independently if needed */
+    .info-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      max-height: calc(100vh - 76px);
+      box-shadow: var(--shadow-card);
+    }
+
+    .info-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+    }
+
+    .eco-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .eco-badge {
+      background: rgba(129, 182, 76, 0.2);
+      color: var(--accent-hover);
+      border: 1px solid rgba(129, 182, 76, 0.45);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    [data-theme="light"] .eco-badge { color: var(--accent-dark); }
+
+    .opening-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+
+    .status-banner {
+      margin: 12px 16px 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.35;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .status-banner.success { background: rgba(129, 182, 76, 0.18); border-color: rgba(129, 182, 76, 0.5); color: #d8f5b8; }
+    [data-theme="light"] .status-banner.success { color: #2d5714; }
+    .status-banner.error { background: rgba(224, 82, 82, 0.16); border-color: rgba(224, 82, 82, 0.5); color: #ffd0d0; }
+    [data-theme="light"] .status-banner.error { color: #8c1d1d; }
+    .status-banner.info { background: rgba(229, 169, 59, 0.15); border-color: rgba(229, 169, 59, 0.45); color: #ffe7b3; }
+    [data-theme="light"] .status-banner.info { color: #7a4f06; }
+
+    .panel-section { padding: 14px 18px; border-bottom: 1px solid var(--border-subtle); }
+    .panel-section:last-child { border-bottom: none; }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .moves-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+    }
+
+    .move-row {
+      display: grid;
+      grid-template-columns: 30px 1fr 1fr;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .move-row:nth-child(odd) { background: var(--bg-card); }
+    .move-num { color: var(--text-muted); font-weight: 600; font-size: 12.5px; }
+
+    .move-pill { padding: 3px 7px; border-radius: 5px; font-weight: 700; color: var(--text-secondary); }
+    .move-pill.done { color: var(--text-primary); }
+    .move-pill.current {
+      background: rgba(129, 182, 76, 0.25);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(129, 182, 76, 0.65);
+    }
+    .move-pill.hidden-move {
+      color: var(--text-muted);
+      background: var(--bg-input);
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .benefit-text { font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); }
+    .benefit-list {
+      margin-top: 8px;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+    .benefit-list li strong { color: var(--text-primary); }
+
+    /* ================= MODAL DE CONFIGURACIÓN ================= */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+    }
+
+    .modal-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 20px;
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+    }
+    .modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .setting-label { font-size: 14px; font-weight: 700; }
+    .setting-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    .setting-select {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .theme-swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .swatch-btn {
+      border: 2px solid transparent;
+      border-radius: 8px;
+      padding: 4px;
+      background: var(--bg-card);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+    }
+    .swatch-btn.active { border-color: var(--accent); color: var(--text-primary); }
+    .swatch-preview {
+      width: 100%;
+      height: 28px;
+      border-radius: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+    }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #fff;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--accent); border-color: var(--accent); }
+    input:checked + .slider::before { transform: translateX(20px); }
+
+    .setting-divider { height: 1px; background: var(--border-subtle); }
+
+    .reset-confirm-box {
+      display: none;
+      margin-top: 8px;
+      gap: 8px;
+      align-items: center;
+    }
+    .reset-confirm-box.open { display: flex; }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 15;
+    }
+
+    @media (max-width: 980px) {
+      .app-screen { height: auto; min-height: 100vh; overflow: visible; }
+      .main { height: auto; overflow: visible; }
+      .workspace {
+        grid-template-columns: 1fr;
+        max-width: 560px;
+        overflow: visible;
+      }
+      .board-wrapper {
+        width: 100%;
+        height: auto;
+        max-width: 560px;
+      }
+      .info-panel { max-height: none; }
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-overlay.open { display: block; }
+      .menu-btn-mobile { display: inline-flex; }
+      .main { padding: 10px 12px 24px; }
+      .menu-actions { grid-template-columns: 1fr; }
+      .menu-card { padding: 28px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ================= MENÚ PRINCIPAL ================= -->
+  <section class="menu-screen" id="menuScreen" aria-label="Menú Principal">
+    <div class="menu-topbar">
+      <button class="icon-btn" id="menuSettingsTopBtn" type="button">
+        <span>⚙️</span>
+        <span data-i18n="settings">Configuración</span>
+      </button>
+    </div>
+
+    <div class="menu-card">
+      <div class="menu-brand">
+        <div class="menu-logo" aria-hidden="true">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L9 7H15L12 2Z" fill="white"/>
+            <path d="M7 9H17L16 14H8L7 9Z" fill="white"/>
+            <path d="M6 16H18L19 20H5L6 16Z" fill="white"/>
+          </svg>
+        </div>
+        <h1 class="menu-title" data-i18n="appTitle">Aperturas de Ajedrez</h1>
+        <p class="menu-subtitle" data-i18n="appSubtitle">
+          Aprende y memoriza las 14 aperturas más populares con arrastrar y soltar, movimientos legales reales y explicaciones estratégicas.
+        </p>
+      </div>
+
+      <div class="menu-progress-box">
+        <div class="progress-label">
+          <span data-i18n="yourProgress">Tu progreso de dominio</span>
+          <span id="menuProgressText">0 / 14</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="menuProgressBar"></div>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button class="menu-action-btn menu-action-primary" id="startLearnBtn" type="button">
+          <span class="menu-action-icon">📖</span>
+          <span class="menu-action-title" data-i18n="learnBtnTitle">Aprender Aperturas</span>
+          <span class="menu-action-desc" data-i18n="learnBtnDesc">Guía visual paso a paso</span>
+        </button>
+
+        <button class="menu-action-btn menu-action-secondary" id="startPracticeBtn" type="button">
+          <span class="menu-action-icon">🎯</span>
+          <span class="menu-action-title" data-i18n="practiceBtnTitle">Practicar Aperturas</span>
+          <span class="menu-action-desc" data-i18n="practiceBtnDesc">Ejercicios interactivos</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PANTALLA ENTRENADOR ================= -->
+  <div class="app-screen" id="appScreen">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Barra lateral izquierda -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L9 7H15L12 2Z" fill="white"/>
+              <path d="M7 9H17L16 14H8L7 9Z" fill="white"/>
+              <path d="M6 16H18L19 20H5L6 16Z" fill="white"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title" data-i18n="sidebarTitle">Aperturas</div>
+            <div class="brand-sub" data-i18n="sidebarSub">Estilo Chess.com</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-progress">
+        <div class="progress-label">
+          <span data-i18n="progress">Progreso</span>
+          <span id="progressText">0 / 14</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+      </div>
+
+      <nav class="openings-list" id="openingsList" aria-label="Lista de aperturas"></nav>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="main">
+      <header class="app-topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-btn-mobile" id="openSidebarBtn" type="button">☰ <span data-i18n="sidebarTitle">Aperturas</span></button>
+          <button class="icon-btn" id="backToMenuBtn" type="button">← <span data-i18n="backToMenu">Menú</span></button>
+        </div>
+        <div class="topbar-right">
+          <button class="icon-btn" id="appThemeToggle" type="button">
+            <span id="appThemeIcon">☀️</span>
+            <span id="appThemeLabel">Claro</span>
+          </button>
+          <button class="icon-btn" id="openSettingsHeaderBtn" type="button" title="Configuración">
+            <span>⚙️</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <!-- Columna del tablero (siempre visible sin hacer scroll) -->
+        <section class="board-column">
+          <div class="board-topbar">
+            <div class="mode-switch" role="tablist">
+              <button class="mode-btn active" id="modeLearnBtn" type="button" role="tab" data-i18n="learnMode">Aprender</button>
+              <button class="mode-btn" id="modePracticeBtn" type="button" role="tab" data-i18n="practiceMode">Practicar</button>
+            </div>
+
+            <div style="display:flex; gap:6px;">
+              <button class="icon-btn" id="flipBoardBtn" type="button">⇅ <span data-i18n="flip">Girar</span></button>
+              <button class="icon-btn" id="resetBtn" type="button">↺ <span data-i18n="reset">Reiniciar</span></button>
+            </div>
+          </div>
+
+          <div class="board-wrapper" id="boardWrapper">
+            <div class="chessboard" id="chessboard" aria-label="Tablero de ajedrez"></div>
+            <svg class="arrow-layer" id="arrowLayer" viewBox="0 0 800 800" aria-hidden="true">
+              <defs>
+                <marker id="arrowhead" markerWidth="4" markerHeight="4" refX="2.2" refY="2" orient="auto">
+                  <polygon points="0 0, 4 2, 0 4" fill="rgba(255, 170, 0, 0.92)" />
+                </marker>
+              </defs>
+            </svg>
+          </div>
+
+          <div class="board-controls" id="learnControls">
+            <div class="btn-group">
+              <button class="btn btn-secondary" id="prevMoveBtn" type="button">← <span data-i18n="prev">Anterior</span></button>
+              <button class="btn btn-primary" id="nextMoveBtn" type="button"><span data-i18n="next">Siguiente</span> →</button>
+            </div>
+          </div>
+
+          <div class="board-controls" id="practiceControls" style="display:none;">
+            <div class="btn-group">
+              <button class="btn btn-secondary" id="hintBtn" type="button">💡 <span data-i18n="hint">Pista</span></button>
+              <button class="btn btn-primary" id="retryBtn" type="button">↺ <span data-i18n="retry">Reintentar</span></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel informativo -->
+        <aside class="info-panel">
+          <div class="info-header">
+            <div class="eco-row">
+              <span class="eco-badge" id="ecoCode">C50</span>
+              <span class="side-badge side-white" id="sideBadge">Blancas</span>
+            </div>
+            <h2 class="opening-title" id="openingTitle">Apertura Italiana</h2>
+          </div>
+
+          <div class="status-banner" id="statusBanner">
+            <span id="statusIcon">ℹ️</span>
+            <span id="statusText">Presiona "Siguiente" o arrastra la pieza resaltada.</span>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-title">
+              <span data-i18n="moveSequence">Secuencia de movimientos</span>
+              <span id="stepCounter" style="color:var(--text-secondary);">0 / 5</span>
+            </div>
+            <div class="moves-grid" id="movesList"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-title" data-i18n="howItBenefits">¿Cómo te beneficia en la partida?</div>
+            <p class="benefit-text" id="benefitSummary"></p>
+            <ul class="benefit-list" id="benefitPoints"></ul>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- ================= MODAL DE CONFIGURACIÓN ================= -->
+  <div class="modal-overlay" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title" id="settingsModalTitle">⚙️ <span data-i18n="settings">Configuración</span></h3>
+        <button class="modal-close" id="closeSettingsBtn" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" data-i18n="language">Idioma</div>
+            <div class="setting-desc" data-i18n="languageDesc">Cambia el idioma de la interfaz</div>
+          </div>
+          <select class="setting-select" id="settingLang">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" data-i18n="uiTheme">Tema visual</div>
+            <div class="setting-desc" data-i18n="uiThemeDesc">Modo oscuro o claro</div>
+          </div>
+          <select class="setting-select" id="settingTheme">
+            <option value="dark" data-i18n="dark">Oscuro</option>
+            <option value="light" data-i18n="light">Claro</option>
+          </select>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <div>
+          <div class="setting-label" data-i18n="boardTheme">Color del tablero</div>
+          <div class="theme-swatches" id="boardSwatches">
+            <button type="button" class="swatch-btn" data-board-choice="classic">
+              <div class="swatch-preview"><div style="background:#ebecd0"></div><div style="background:#779556"></div></div>
+              <span data-i18n="boardClassic">Clásico</span>
+            </button>
+            <button type="button" class="swatch-btn" data-board-choice="wood">
+              <div class="swatch-preview"><div style="background:#f0d9b5"></div><div style="background:#b58863"></div></div>
+              <span data-i18n="boardWood">Madera</span>
+            </button>
+            <button type="button" class="swatch-btn" data-board-choice="ice">
+              <div class="swatch-preview"><div style="background:#dee3e6"></div><div style="background:#6089a9"></div></div>
+              <span data-i18n="boardIce">Hielo</span>
+            </button>
+            <button type="button" class="swatch-btn" data-board-choice="slate">
+              <div class="swatch-preview"><div style="background:#c8ccd0"></div><div style="background:#5c636a"></div></div>
+              <span data-i18n="boardSlate">Pizarra</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" data-i18n="showCoords">Mostrar coordenadas</div>
+            <div class="setting-desc" data-i18n="showCoordsDesc">Letras y números en el tablero</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="settingCoords">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" data-i18n="showLegalDots">Sugerencias de movimientos</div>
+            <div class="setting-desc" data-i18n="showLegalDotsDesc">Puntos en casillas legales</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="settingHints">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" data-i18n="soundEffects">Efectos de sonido</div>
+            <div class="setting-desc" data-i18n="soundEffectsDesc">Sonidos al mover, acertar o fallar</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="settingSound">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label" data-i18n="resetProgress">Reiniciar progreso</div>
+              <div class="setting-desc" data-i18n="resetProgressDesc">Borra todas las aperturas completadas</div>
+            </div>
+            <button class="btn btn-danger" style="flex:0 0 auto; padding:8px 12px; font-size:12.5px;" id="resetProgressTriggerBtn" type="button" data-i18n="clearBtn">Borrar</button>
+          </div>
+          <div class="reset-confirm-box" id="resetConfirmBox">
+            <span style="font-size:12px; color:var(--text-secondary); flex:1;" data-i18n="confirmResetText">¿Seguro que quieres borrar tu progreso?</span>
+            <button class="btn btn-secondary" style="flex:0 0 auto; padding:6px 10px; font-size:12px;" id="cancelResetBtn" type="button" data-i18n="cancel">Cancelar</button>
+            <button class="btn btn-danger" style="flex:0 0 auto; padding:6px 10px; font-size:12px;" id="confirmResetBtn" type="button" data-i18n="confirm">Sí, borrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. TRADUCCIONES (ES / EN)
+    // ==============================
+    const I18N = {
+      es: {
+        appTitle: 'Aperturas de Ajedrez',
+        appSubtitle: 'Aprende y memoriza las 14 aperturas más populares con arrastrar y soltar, movimientos legales reales y explicaciones estratégicas.',
+        yourProgress: 'Tu progreso de dominio',
+        learnBtnTitle: 'Aprender Aperturas',
+        learnBtnDesc: 'Guía visual paso a paso',
+        practiceBtnTitle: 'Practicar Aperturas',
+        practiceBtnDesc: 'Ejercicios interactivos',
+        settings: 'Configuración',
+        sidebarTitle: 'Aperturas',
+        sidebarSub: 'Estilo Chess.com',
+        progress: 'Progreso',
+        backToMenu: 'Menú',
+        learnMode: 'Aprender',
+        practiceMode: 'Practicar',
+        flip: 'Girar',
+        reset: 'Reiniciar',
+        prev: 'Anterior',
+        next: 'Siguiente',
+        hint: 'Pista',
+        retry: 'Reintentar',
+        moveSequence: 'Secuencia de movimientos',
+        howItBenefits: '¿Cómo te beneficia en la partida?',
+        white: 'Blancas',
+        black: 'Negras',
+        whiteShort: 'B',
+        blackShort: 'N',
+        completed: 'Completada',
+        pending: 'Pendiente',
+        lightMode: 'Modo Claro',
+        darkMode: 'Modo Oscuro',
+        lightShort: 'Claro',
+        darkShort: 'Oscuro',
+        language: 'Idioma',
+        languageDesc: 'Cambia el idioma de la interfaz',
+        uiTheme: 'Tema visual',
+        uiThemeDesc: 'Modo oscuro o claro',
+        dark: 'Oscuro',
+        light: 'Claro',
+        boardTheme: 'Color del tablero',
+        boardClassic: 'Clásico',
+        boardWood: 'Madera',
+        boardIce: 'Hielo',
+        boardSlate: 'Pizarra',
+        showCoords: 'Mostrar coordenadas',
+        showCoordsDesc: 'Letras y números en el tablero',
+        showLegalDots: 'Sugerencias de movimientos',
+        showLegalDotsDesc: 'Puntos en casillas legales',
+        soundEffects: 'Efectos de sonido',
+        soundEffectsDesc: 'Sonidos al mover, acertar o fallar',
+        resetProgress: 'Reiniciar progreso',
+        resetProgressDesc: 'Borra todas las aperturas completadas',
+        clearBtn: 'Borrar',
+        confirmResetText: '¿Seguro que quieres borrar tu progreso?',
+        cancel: 'Cancelar',
+        confirm: 'Sí, borrar',
+        statusLearnStart: 'Modo Guía: usa "Siguiente" o arrastra la pieza resaltada.',
+        statusLearnDone: (name) => `¡Aprendida y guardada! Completaste ${name}.`,
+        statusLearnNext: (color, san) => `Siguiente movimiento (${color}): ${san}`,
+        statusPracticeDone: (name) => `¡Excelente! Completaste y dominaste ${name}.`,
+        statusPracticeTurn: (side) => `Tu turno: mueve la pieza correcta con ${side}.`,
+        statusPracticeOpp: 'Turno del oponente...',
+        statusCorrect: (san) => `¡Correcto! (${san})`,
+        statusWrong: 'Movimiento incorrecto, inténtalo de nuevo.',
+        statusLearnHint: (san) => `En modo guía, sigue la flecha para jugar ${san}.`,
+        statusHint: (san, from, to) => `Pista: juega ${san} (de ${from} a ${to}).`,
+        progressSuffix: (d, t) => `${d} / ${t} aperturas`
+      },
+      en: {
+        appTitle: 'Chess Openings',
+        appSubtitle: 'Learn and memorize the 14 most popular openings with drag & drop, full legal move validation, and strategic explanations.',
+        yourProgress: 'Your mastery progress',
+        learnBtnTitle: 'Learn Openings',
+        learnBtnDesc: 'Step-by-step visual guide',
+        practiceBtnTitle: 'Practice Openings',
+        practiceBtnDesc: 'Interactive exercises',
+        settings: 'Settings',
+        sidebarTitle: 'Openings',
+        sidebarSub: 'Chess.com Style',
+        progress: 'Progress',
+        backToMenu: 'Menu',
+        learnMode: 'Learn',
+        practiceMode: 'Practice',
+        flip: 'Flip',
+        reset: 'Reset',
+        prev: 'Previous',
+        next: 'Next',
+        hint: 'Hint',
+        retry: 'Retry',
+        moveSequence: 'Move sequence',
+        howItBenefits: 'How does it benefit your game?',
+        white: 'White',
+        black: 'Black',
+        whiteShort: 'W',
+        blackShort: 'B',
+        completed: 'Completed',
+        pending: 'Pending',
+        lightMode: 'Light Mode',
+        darkMode: 'Dark Mode',
+        lightShort: 'Light',
+        darkShort: 'Dark',
+        language: 'Language',
+        languageDesc: 'Change the interface language',
+        uiTheme: 'Visual theme',
+        uiThemeDesc: 'Dark or light mode',
+        dark: 'Dark',
+        light: 'Light',
+        boardTheme: 'Board colors',
+        boardClassic: 'Classic',
+        boardWood: 'Wood',
+        boardIce: 'Ice',
+        boardSlate: 'Slate',
+        showCoords: 'Show coordinates',
+        showCoordsDesc: 'Letters and numbers on the board',
+        showLegalDots: 'Legal move hints',
+        showLegalDotsDesc: 'Dots on legal destination squares',
+        soundEffects: 'Sound effects',
+        soundEffectsDesc: 'Sounds on move, success, or error',
+        resetProgress: 'Reset progress',
+        resetProgressDesc: 'Clear all completed openings',
+        clearBtn: 'Clear',
+        confirmResetText: 'Are you sure you want to clear your progress?',
+        cancel: 'Cancel',
+        confirm: 'Yes, clear',
+        statusLearnStart: 'Guide Mode: click "Next" or drag the highlighted piece.',
+        statusLearnDone: (name) => `Learned & saved! You completed ${name}.`,
+        statusLearnNext: (color, san) => `Next move (${color}): ${san}`,
+        statusPracticeDone: (name) => `Awesome! You mastered ${name}.`,
+        statusPracticeTurn: (side) => `Your turn: play the right move as ${side}.`,
+        statusPracticeOpp: "Opponent's turn...",
+        statusCorrect: (san) => `Correct! (${san})`,
+        statusWrong: 'Wrong move, try again.',
+        statusLearnHint: (san) => `In guide mode, follow the arrow to play ${san}.`,
+        statusHint: (san, from, to) => `Hint: play ${san} (${from} to ${to}).`,
+        progressSuffix: (d, t) => `${d} / ${t} openings`
+      }
+    };
+
+    // ==============================
+    // 2. PIEZAS SVG ESTILO NEO/CLASSIC
+    // ==============================
+    const PIECE_SVGS = {
+      wK: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6M20 8h5" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#fff" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#fff"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0"/></g></svg>`,
+      wQ: `<svg viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zm16.5-4.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM41 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM16 8.5a2 2 0 1 1-4 0 2 2 0 1 1 4 0zM33 9a2 2 0 1 1-4 0 2 2 0 1 1 4 0z"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2-12-7 11V11l-5.5 13.5-3-15-3 15-5.5-14V25L7 14l2 12z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11.5 30c3.5-1 18.5-1 22 0M12 33.5c6-1 15-1 21 0" fill="none"/></g></svg>`,
+      wR: `<svg viewBox="0 0 45 45"><g fill="#fff" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zm3-3v-4h21v4H12zm-1-22V9h4v2h5V9h5v2h5V9h4v5" stroke-linecap="butt"/><path d="M34 14l-3 3H14l-3-3"/><path d="M31 17v12.5H14V17" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M31 29.5l1.5 2.5h-20l1.5-2.5"/><path d="M11 14h23" fill="none" stroke-linejoin="miter"/></g></svg>`,
+      wB: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke-linejoin="miter"/></g></svg>`,
+      wN: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#fff"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="#fff"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zm5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5z" fill="#111"/></g></svg>`,
+      wP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+      bK: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22.5 11.63V6" stroke-linejoin="miter"/><path d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5" fill="#222" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M11.5 37c5.5 3.5 15.5 3.5 21 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-3.5-7.5-13-10.5-16-4-3 6 5 10 5 10V37z" fill="#222"/><path d="M20 8h5" stroke-linejoin="miter"/><path d="M11.5 30c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0m-21 3.5c5.5-3 15.5-3 21 0" stroke="#eee" stroke-width="1.2"/></g></svg>`,
+      bQ: `<svg viewBox="0 0 45 45"><g fill="#222" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/><path d="M9 26c8.5-1.5 21-1.5 27 0l2.5-12.5L31 25l-.3-14.1-5.2 13.6-3-14.5-3 14.5-5.2-13.6L14 25 6.5 13.5 9 26z" stroke-linecap="butt"/><path d="M9 26c0 2 1.5 2 2.5 4 1 1.5 1 1 .5 3.5-1.5 1-1.5 2.5-1.5 2.5-1.5 1.5.5 2.5.5 2.5 6.5 1 16.5 1 23 0 0 0 1.5-1 0-2.5 0 0 .5-1.5-1-2.5-.5-2.5-.5-2 .5-3.5 1-2 2.5-2 2.5-4-8.5-1.5-18.5-1.5-27 0z" stroke-linecap="butt"/><path d="M11 38.5a35 35 1 0 0 23 0" fill="none" stroke-linecap="butt"/><path d="M11 29a35 35 1 0 1 23 0M12.5 31.5h20M11.5 34.5a35 35 1 0 0 22 0" fill="none" stroke="#eee" stroke-width="1.1"/></g></svg>`,
+      bR: `<svg viewBox="0 0 45 45"><g fill="#222" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 39h27v-3H9v3zm3.5-7l1.5-2.5h17l1.5 2.5h-20zm-.5 4v-4h21v4H12z" stroke-linecap="butt"/><path d="M14 29.5v-13h17v13H14z" stroke-linecap="butt" stroke-linejoin="miter"/><path d="M14 16.5L11 14h23l-3 2.5H14zM11 14V9h4v2h5V9h5v2h5V9h4v5H11z" stroke-linecap="butt"/><path d="M12 35.5h21M13 31.5h19M14 29.5h17M14 16.5h17M11 14h23" fill="none" stroke="#eee" stroke-width="1.1" stroke-linejoin="miter"/></g></svg>`,
+      bB: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g fill="#222" stroke-linecap="butt"><path d="M9 36c3.39-.97 10.11.43 13.5-2 3.39 2.43 10.11 1.03 13.5 2 0 0 1.65.54 3 2-.68.97-1.65.99-3 .5-3.39-.97-10.11.46-13.5-1-3.39 1.46-10.11.03-13.5 1-1.35.49-2.32.47-3-.5 1.35-1.94 3-2 3-2z"/><path d="M15 32c2.5 2.5 12.5 2.5 15 0 .5-1.5 0-2 0-2 0-2.5-2.5-4-2.5-4 5.5-1.5 6-11.5-5-15.5-11 4-10.5 14-5 15.5 0 0-2.5 1.5-2.5 4 0 0-.5.5 0 2z"/><path d="M25 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0z"/></g><path d="M17.5 26h10M15 30h15m-7.5-14.5v5M20 18h5" stroke="#eee" stroke-width="1.2" stroke-linejoin="miter"/></g></svg>`,
+      bN: `<svg viewBox="0 0 45 45"><g fill="none" fill-rule="evenodd" stroke="#111" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21" fill="#222"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.042-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.003 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.994-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.992 2.5-3c1 0 1 3 1 3" fill="#222"/><path d="M9.5 25.5a.5.5 0 1 1-1 0 .5.5 0 1 1 1 0zm5.433-9.75a.5 1.5 30 1 1-.866-.5.5 1.5 30 1 1 .866.5z" fill="#eee" stroke="#eee"/><path d="M24.55 10.4l-.45 1.45.5.15c3.15 1 5.65 2.49 7.9 6.75S35.75 29.06 35.25 39l-.05.5h2.25l.05-.5c.5-10.06-.88-16.85-3.25-21.34-2.37-4.49-5.79-6.64-9.19-7.16l-.51-.1z" fill="#eee" stroke="none"/></g></svg>`,
+      bP: `<svg viewBox="0 0 45 45"><path d="M22.5 9c-2.21 0-4 1.79-4 4 0 .89.29 1.71.78 2.38C17.33 16.5 16 18.59 16 21c0 2.03.94 3.84 2.41 5.03-3 1.06-7.41 5.55-7.41 13.47h23c0-7.92-4.41-12.41-7.41-13.47 1.47-1.19 2.41-3 2.41-5.03 0-2.41-1.33-4.5-3.28-5.62.49-.67.78-1.49.78-2.38 0-2.21-1.79-4-4-4z" fill="#222" stroke="#111" stroke-width="1.6" stroke-linecap="round"/></svg>`
+    };
+
+    // ==============================
+    // 3. CATÁLOGO DE 14 APERTURAS (7 BLANCAS / 7 NEGRAS)
+    // ==============================
+    const OPENINGS = [
+      {
+        id: 'italiana', eco: 'C50', side: 'w',
+        name: { es: 'Apertura Italiana', en: 'Italian Game' },
+        preview: '1.e4 e5 2.Nf3 Nc6 3.Bc4',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'e5', from: 'e7', to: 'e5' },
+          { san: 'Cf3', from: 'g1', to: 'f3' }, { san: 'Cc6', from: 'b8', to: 'c6' },
+          { san: 'Ac4', from: 'f1', to: 'c4' }
+        ],
+        summary: {
+          es: 'Una de las aperturas más clásicas y educativas. Desarrolla tus piezas rápido hacia el centro y presiona el punto más débil de las negras: f7.',
+          en: 'One of the most classic and instructive openings. Rapidly develops pieces toward the center and targets f7, the weakest square in Black’s camp.'
+        },
+        benefits: {
+          es: ['<strong>Desarrollo rápido:</strong> Permite enrocar en corto muy pronto.', '<strong>Presión táctica:</strong> El alfil en c4 apunta directo al peón f7.', '<strong>Versatilidad:</strong> Ideal para partidas posicionales o ataques directos.'],
+          en: ['<strong>Fast development:</strong> Prepares early kingside castling.', '<strong>Tactical pressure:</strong> The bishop on c4 eyes the f7 pawn.', '<strong>Versatility:</strong> Works well for both positional and attacking games.']
+        }
+      },
+      {
+        id: 'espanola', eco: 'C60', side: 'w',
+        name: { es: 'Apertura Española (Ruy López)', en: 'Ruy Lopez (Spanish)' },
+        preview: '1.e4 e5 2.Nf3 Nc6 3.Bb5',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'e5', from: 'e7', to: 'e5' },
+          { san: 'Cf3', from: 'g1', to: 'f3' }, { san: 'Cc6', from: 'b8', to: 'c6' },
+          { san: 'Ab5', from: 'f1', to: 'b5' }
+        ],
+        summary: {
+          es: 'La apertura más respetada por Grandes Maestros. Ejerce presión indirecta sobre e5 atacando al caballo que lo defiende.',
+          en: 'The most respected opening at Grandmaster level. Applies indirect pressure on e5 by attacking its defending knight.'
+        },
+        benefits: {
+          es: ['<strong>Control posicional:</strong> Lucha duradera por el centro.', '<strong>Iniciativa constante:</strong> Obliga a las negras a defenderse con precisión.', '<strong>Planes claros:</strong> Enroque rápido y c3 + d4 para dominar el centro.'],
+          en: ['<strong>Positional control:</strong> Long-term central dominance.', '<strong>Lasting initiative:</strong> Forces Black into precise defense.', '<strong>Clear plans:</strong> Castle early and prepare c3 + d4.']
+        }
+      },
+      {
+        id: 'gambito-dama', eco: 'D30', side: 'w',
+        name: { es: 'Gambito de Dama', en: "Queen's Gambit" },
+        preview: '1.d4 d5 2.c4 e6 3.Nc3',
+        moves: [
+          { san: 'd4', from: 'd2', to: 'd4' }, { san: 'd5', from: 'd7', to: 'd5' },
+          { san: 'c4', from: 'c2', to: 'c4' }, { san: 'e6', from: 'e7', to: 'e6' },
+          { san: 'Cc3', from: 'b1', to: 'c3' }
+        ],
+        summary: {
+          es: 'Ofreces el peón c4 para desviar el peón central negro de d5 y apoderarte del centro con desarrollo armonioso.',
+          en: 'Offers the c4 pawn to deflect Black’s central d5 pawn and seize control of the center with harmonious development.'
+        },
+        benefits: {
+          es: ['<strong>Dominio central:</strong> Casi siempre recuperas el peón con ventaja de espacio.', '<strong>Juego sólido:</strong> Estructuras posicionales limpias.', '<strong>Columna c:</strong> Gran presión en el flanco de dama.'],
+          en: ['<strong>Central control:</strong> You usually regain the pawn with more space.', '<strong>Solid play:</strong> Clean positional structures.', '<strong>C-file pressure:</strong> Strong queenside play in the middlegame.']
+        }
+      },
+      {
+        id: 'londres', eco: 'D02', side: 'w',
+        name: { es: 'Apertura de Londres', en: 'London System' },
+        preview: '1.d4 d5 2.Bf4 Nf6 3.e3',
+        moves: [
+          { san: 'd4', from: 'd2', to: 'd4' }, { san: 'd5', from: 'd7', to: 'd5' },
+          { san: 'Af4', from: 'c1', to: 'f4' }, { san: 'Cf6', from: 'g8', to: 'f6' },
+          { san: 'e3', from: 'e2', to: 'e3' }
+        ],
+        summary: {
+          es: 'Un sistema ultra sólido y fácil de aprender donde sacas el alfil de dama antes de cerrar la cadena de peones con e3 y c3.',
+          en: 'An ultra-solid, easy-to-learn system where you develop the dark-squared bishop before closing the pawn chain with e3 and c3.'
+        },
+        benefits: {
+          es: ['<strong>Muy confiable:</strong> Funciona contra casi cualquier respuesta negra.', '<strong>Pirámide sólida:</strong> Difícil de atacar tácticamente.', '<strong>Poca teoría:</strong> Te permite concentrarte en planes estratégicos.'],
+          en: ['<strong>Very reliable:</strong> Works against almost any Black setup.', '<strong>Solid pyramid:</strong> Hard to breach tactically.', '<strong>Low theory:</strong> Lets you focus on middlegame plans.']
+        }
+      },
+      {
+        id: 'escocesa', eco: 'C45', side: 'w',
+        name: { es: 'Apertura Escocesa', en: 'Scotch Game' },
+        preview: '1.e4 e5 2.Nf3 Nc6 3.d4',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'e5', from: 'e7', to: 'e5' },
+          { san: 'Cf3', from: 'g1', to: 'f3' }, { san: 'Cc6', from: 'b8', to: 'c6' },
+          { san: 'd4', from: 'd2', to: 'd4' }
+        ],
+        summary: {
+          es: 'Rompe el centro inmediatamente en la jugada 3, abriendo líneas rápidas para tus piezas menores y la dama.',
+          en: 'Challenges the center immediately on move 3, opening rapid lines for your minor pieces and queen.'
+        },
+        benefits: {
+          es: ['<strong>Juego abierto:</strong> Menos maniobras lentas y más acción inmediata.', '<strong>Ventaja de espacio:</strong> Tras exd4 Cxd4 controlas el centro.', '<strong>Sorprende al rival:</strong> Evita las líneas más teóricas de la Española.'],
+          en: ['<strong>Open game:</strong> Immediate tactical action.', '<strong>Space advantage:</strong> Controls the center after exd4 Nxd4.', '<strong>Avoids heavy theory:</strong> Sidesteps the deepest Ruy Lopez lines.']
+        }
+      },
+      {
+        id: 'cuatro-caballos', eco: 'C47', side: 'w',
+        name: { es: 'Apertura de los Cuatro Caballos', en: 'Four Knights Game' },
+        preview: '1.e4 e5 2.Nf3 Nc6 3.Nc3 Nf6',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'e5', from: 'e7', to: 'e5' },
+          { san: 'Cf3', from: 'g1', to: 'f3' }, { san: 'Cc6', from: 'b8', to: 'c6' },
+          { san: 'Cc3', from: 'b1', to: 'c3' }, { san: 'Cf6', from: 'g8', to: 'f6' }
+        ],
+        summary: {
+          es: 'Una apertura clásica y simétrica que sigue al pie de la letra los principios de desarrollo: caballos primero, luego alfiles y enroque.',
+          en: 'A classic, symmetrical opening following core development principles: knights first, then bishops and castling.'
+        },
+        benefits: {
+          es: ['<strong>Desarrollo armonioso:</strong> Ambas piezas menores salen a sus mejores casillas.', '<strong>Seguridad táctica:</strong> Minimiza errores tempranos.', '<strong>Flexibilidad:</strong> Puedes seguir con 4.Ab5 o 4.d4.'],
+          en: ['<strong>Harmonious development:</strong> Knights land on ideal squares.', '<strong>Tactical safety:</strong> Minimizes early blunders.', '<strong>Flexibility:</strong> Can continue with 4.Bb5 or 4.d4.']
+        }
+      },
+      {
+        id: 'gambito-rey', eco: 'C30', side: 'w',
+        name: { es: 'Gambito de Rey', en: "King's Gambit" },
+        preview: '1.e4 e5 2.f4 exf4 3.Nf3',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'e5', from: 'e7', to: 'e5' },
+          { san: 'f4', from: 'f2', to: 'f4' }, { san: 'exf4', from: 'e5', to: 'f4' },
+          { san: 'Cf3', from: 'g1', to: 'f3' }
+        ],
+        summary: {
+          es: 'Una apertura romántica y muy agresiva. Sacrificas el peón f para abrir la columna f y desviar al peón central negro.',
+          en: 'A romantic, aggressive opening. Sacrifices the f-pawn to open the f-file and deflect Black’s central pawn.'
+        },
+        benefits: {
+          es: ['<strong>Ataque fulminante:</strong> La columna f abierta apunta directo a f7.', '<strong>Dominio central:</strong> Permite jugar d4 con mucha fuerza.', '<strong>Factor sorpresa:</strong> Pone en apuros a oponentes desprevenidos.'],
+          en: ['<strong>Fierce attack:</strong> Open f-file targets f7 after castling.', '<strong>Central power:</strong> Sets up a strong d4 advance.', '<strong>Surprise factor:</strong> Punishes unprepared opponents.']
+        }
+      },
+      /* ======= NEGRAS (7) ======= */
+      {
+        id: 'siciliana', eco: 'B20', side: 'b',
+        name: { es: 'Defensa Siciliana (Dragón)', en: 'Sicilian Defense' },
+        preview: '1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'c5', from: 'c7', to: 'c5' },
+          { san: 'Cf3', from: 'g1', to: 'f3' }, { san: 'd6', from: 'd7', to: 'd6' },
+          { san: 'd4', from: 'd2', to: 'd4' }, { san: 'cxd4', from: 'c5', to: 'd4' },
+          { san: 'Cxd4', from: 'f3', to: 'd4' }
+        ],
+        summary: {
+          es: 'La respuesta más combativa contra 1.e4. Rompe la simetría desde el inicio y busca contrajuego activo en el flanco de dama.',
+          en: 'The most combative reply to 1.e4. Breaks symmetry immediately to fight for active queenside counterplay.'
+        },
+        benefits: {
+          es: ['<strong>Desequilibrio ganador:</strong> Ideal para luchar por la victoria con negras.', '<strong>Mayoría central:</strong> Conservas dos peones centrales frente a uno.', '<strong>Columna semiabierta c:</strong> Facilita ataques en el flanco de dama.'],
+          en: ['<strong>Winning chances:</strong> Great for playing for a win as Black.', '<strong>Central majority:</strong> Two central pawns against one.', '<strong>Semi-open c-file:</strong> Ideal for queenside counterattacks.']
+        }
+      },
+      {
+        id: 'francesa', eco: 'C00', side: 'b',
+        name: { es: 'Defensa Francesa', en: 'French Defense' },
+        preview: '1.e4 e6 2.d4 d5 3.Nc3',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'e6', from: 'e7', to: 'e6' },
+          { san: 'd4', from: 'd2', to: 'd4' }, { san: 'd5', from: 'd7', to: 'd5' },
+          { san: 'Cc3', from: 'b1', to: 'c3' }
+        ],
+        summary: {
+          es: 'Una defensa sólida y estructurada que prepara el golpe ...d5 para desafiar inmediatamente el centro blanco.',
+          en: 'A solid, structured defense preparing ...d5 to immediately challenge White’s center.'
+        },
+        benefits: {
+          es: ['<strong>Solidez estructural:</strong> Cadenas de peones muy difíciles de romper.', '<strong>Contraataque típico:</strong> Con ...c5 y ...Db6 presionas d4.', '<strong>Seguridad del rey:</strong> Evita ataques tempranos sobre f7.'],
+          en: ['<strong>Structural solidity:</strong> Tough pawn chains.', '<strong>Classic counterplay:</strong> ...c5 and ...Qb6 pressure d4.', '<strong>King safety:</strong> Prevents quick attacks on f7.']
+        }
+      },
+      {
+        id: 'caro-kann', eco: 'B10', side: 'b',
+        name: { es: 'Defensa Caro-Kann', en: 'Caro-Kann Defense' },
+        preview: '1.e4 c6 2.d4 d5 3.Nc3',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'c6', from: 'c7', to: 'c6' },
+          { san: 'd4', from: 'd2', to: 'd4' }, { san: 'd5', from: 'd7', to: 'd5' },
+          { san: 'Cc3', from: 'b1', to: 'c3' }
+        ],
+        summary: {
+          es: 'Una de las defensas más confiables contra 1.e4. Prepara ...d5 manteniendo libre el alfil de casillas claras.',
+          en: 'One of the most reliable replies to 1.e4. Prepares ...d5 while keeping the light-squared bishop free.'
+        },
+        benefits: {
+          es: ['<strong>Alfil claro activo:</strong> Sale fácilmente a f5 o g4.', '<strong>Pocas debilidades:</strong> Excelentes finales para las negras.', '<strong>Planes claros:</strong> Muy fácil de recordar y jugar.'],
+          en: ['<strong>Active bishop:</strong> Develops freely to f5 or g4.', '<strong>Few weaknesses:</strong> Great endgame prospects.', '<strong>Clear plans:</strong> Easy to learn and understand.']
+        }
+      },
+      {
+        id: 'india-rey', eco: 'E60', side: 'b',
+        name: { es: 'Defensa India de Rey', en: "King's Indian Defense" },
+        preview: '1.d4 Nf6 2.c4 g6 3.Nc3 Bg7',
+        moves: [
+          { san: 'd4', from: 'd2', to: 'd4' }, { san: 'Cf6', from: 'g8', to: 'f6' },
+          { san: 'c4', from: 'c2', to: 'c4' }, { san: 'g6', from: 'g7', to: 'g6' },
+          { san: 'Cc3', from: 'b1', to: 'c3' }, { san: 'Ag7', from: 'f8', to: 'g7' }
+        ],
+        summary: {
+          es: 'Una defensa hipermoderna y dinámica donde fianchetas el alfil en g7 para luego contraatacar el centro blanco con ...e5 o ...c5.',
+          en: 'A hypermodern, dynamic defense featuring a fianchettoed bishop on g7 followed by ...e5 or ...c5 counterplay.'
+        },
+        benefits: {
+          es: ['<strong>Contrajuego explosivo:</strong> Grandes ataques en el flanco de rey.', '<strong>Alfil dragón:</strong> El alfil en g7 domina la gran diagonal.', '<strong>Muy flexible:</strong> Sirve contra d4, c4 y Cf3.'],
+          en: ['<strong>Explosive counterplay:</strong> Fierce kingside attacks.', '<strong>Strong bishop:</strong> Controls the long dark diagonal.', '<strong>Flexible setup:</strong> Works against d4, c4, and Nf3.']
+        }
+      },
+      {
+        id: 'escandinava', eco: 'B01', side: 'b',
+        name: { es: 'Defensa Escandinava', en: 'Scandinavian Defense' },
+        preview: '1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'd5', from: 'd7', to: 'd5' },
+          { san: 'exd5', from: 'e4', to: 'd5' }, { san: 'Dxd5', from: 'd8', to: 'd5' },
+          { san: 'Cc3', from: 'b1', to: 'c3' }, { san: 'Da5', from: 'd5', to: 'a5' }
+        ],
+        summary: {
+          es: 'Reta inmediatamente al peón e4 en la primera jugada. Sencilla, directa y con una estructura de peones muy sólida tras ...c6.',
+          en: 'Challenges White’s e4 pawn on move 1. Direct, practical, and gives Black a rock-solid pawn structure after ...c6.'
+        },
+        benefits: {
+          es: ['<strong>Saca al rival de libro:</strong> Evita las líneas más estudiadas de 1.e4.', '<strong>Estructura sólida:</strong> Muy parecida a la Caro-Kann.', '<strong>Desarrollo fácil:</strong> El alfil claro sale antes de jugar ...e6.'],
+          en: ['<strong>Takes White out of book:</strong> Sidesteps mainlines.', '<strong>Solid structure:</strong> Similar to a Caro-Kann.', '<strong>Easy development:</strong> Light-squared bishop gets out early.']
+        }
+      },
+      {
+        id: 'gambito-declinado', eco: 'D30', side: 'b',
+        name: { es: 'Gambito de Dama Declinado', en: "Queen's Gambit Declined" },
+        preview: '1.d4 d5 2.c4 e6 3.Nc3 Nf6',
+        moves: [
+          { san: 'd4', from: 'd2', to: 'd4' }, { san: 'd5', from: 'd7', to: 'd5' },
+          { san: 'c4', from: 'c2', to: 'c4' }, { san: 'e6', from: 'e7', to: 'e6' },
+          { san: 'Cc3', from: 'b1', to: 'c3' }, { san: 'Cf6', from: 'g8', to: 'f6' }
+        ],
+        summary: {
+          es: 'Una de las defensas más sólidas de la historia del ajedrez. Mantiene firmemente el control de d5 sin aceptar el peón.',
+          en: 'One of the most solid defenses in chess history. Firmly anchors d5 instead of grabbing the pawn.'
+        },
+        benefits: {
+          es: ['<strong>Máxima solidez:</strong> Usada por casi todos los campeones mundiales.', '<strong>Rey seguro:</strong> Permite un enroque rápido en corto.', '<strong>Contrajuego central:</strong> Prepara las rupturas ...c5 o ...e5.'],
+          en: ['<strong>Maximum solidity:</strong> Played by nearly every World Champion.', '<strong>Safe king:</strong> Early kingside castling.', '<strong>Central breaks:</strong> Prepares ...c5 or ...e5.']
+        }
+      },
+      {
+        id: 'petrov', eco: 'C42', side: 'b',
+        name: { es: 'Defensa Petrov (Rusa)', en: 'Petrov Defense' },
+        preview: '1.e4 e5 2.Nf3 Nf6',
+        moves: [
+          { san: 'e4', from: 'e2', to: 'e4' }, { san: 'e5', from: 'e7', to: 'e5' },
+          { san: 'Cf3', from: 'g1', to: 'f3' }, { san: 'Cf6', from: 'g8', to: 'f6' }
+        ],
+        summary: {
+          es: 'En lugar de defender e5, contraatacas inmediatamente al peón e4. Es famosa por su gran solidez a nivel de élite.',
+          en: 'Instead of passively defending e5, you counterattack White’s e4 pawn immediately. Famous for elite-level solidity.'
+        },
+        benefits: {
+          es: ['<strong>Neutraliza el ataque:</strong> Evita la Española y la Italiana.', '<strong>Juego simétrico y seguro:</strong> Ideal para sumar puntos sin riesgos.', '<strong>Fácil aprendizaje:</strong> Poca teoría necesaria para empezar.'],
+          en: ['<strong>Neutralizes attacks:</strong> Avoids Ruy Lopez and Italian.', '<strong>Safe symmetry:</strong> Low risk, high draw/win potential.', '<strong>Easy to learn:</strong> Compact theoretical foundation.']
+        }
+      }
+    ];
+
+    // ==============================
+    // 4. SONIDOS (WEB AUDIO API)
+    // ==============================
+    let audioCtx = null;
+    function playTone(freq, duration = 0.08, type = 'sine', volume = 0.12) {
+      if (!state.settings.sound) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSound(kind) {
+      if (kind === 'move') playTone(320, 0.06, 'triangle', 0.1);
+      else if (kind === 'correct') { playTone(523, 0.08, 'sine', 0.1); setTimeout(() => playTone(659, 0.1, 'sine', 0.1), 65); }
+      else if (kind === 'error') { playTone(200, 0.12, 'sawtooth', 0.08); setTimeout(() => playTone(155, 0.16, 'sawtooth', 0.08), 90); }
+      else if (kind === 'complete') {
+        playTone(523, 0.09, 'sine', 0.11);
+        setTimeout(() => playTone(659, 0.09, 'sine', 0.11), 85);
+        setTimeout(() => playTone(784, 0.18, 'sine', 0.12), 170);
+      }
+    }
+
+    // ==============================
+    // 5. MOTOR DE MOVIMIENTOS LEGALES
+    // ==============================
+    const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    function sqToRC(sq) { return { r: parseInt(sq[1], 10) - 1, c: FILES.indexOf(sq[0]) }; }
+    function rcToSq(r, c) { return (r < 0 || r > 7 || c < 0 || c > 7) ? null : FILES[c] + (r + 1); }
+    function cloneBoard(b) { return { ...b }; }
+
+    function getMoveHistoryContext(opening, stepCount) {
+      const board = {};
+      const backW = ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR'];
+      const backB = ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'];
+      FILES.forEach((f, i) => {
+        board[f + '1'] = backW[i];
+        board[f + '2'] = 'wP';
+        board[f + '7'] = 'bP';
+        board[f + '8'] = backB[i];
+      });
+      let enPassantTarget = null;
+      const castling = { wK: true, wQ: true, bK: true, bQ: true };
+
+      for (let i = 0; i < stepCount && i < opening.moves.length; i++) {
+        const m = opening.moves[i];
+        const piece = board[m.from];
+        enPassantTarget = null;
+        if (piece && piece[1] === 'P') {
+          const fromRC = sqToRC(m.from);
+          const toRC = sqToRC(m.to);
+          if (Math.abs(toRC.r - fromRC.r) === 2) enPassantTarget = rcToSq((fromRC.r + toRC.r) / 2, fromRC.c);
+        }
+        if (piece === 'wK') { castling.wK = false; castling.wQ = false; }
+        if (piece === 'bK') { castling.bK = false; castling.bQ = false; }
+        if (m.from === 'h1' || m.to === 'h1') castling.wK = false;
+        if (m.from === 'a1' || m.to === 'a1') castling.wQ = false;
+        if (m.from === 'h8' || m.to === 'h8') castling.bK = false;
+        if (m.from === 'a8' || m.to === 'a8') castling.bQ = false;
+        board[m.to] = board[m.from];
+        delete board[m.from];
+      }
+      return { board, enPassantTarget, castling };
+    }
+
+    function isSquareAttacked(board, targetSq, byColor) {
+      const target = sqToRC(targetSq);
+      for (const [sq, piece] of Object.entries(board)) {
+        if (piece[0] !== byColor) continue;
+        const { r, c } = sqToRC(sq);
+        const type = piece[1];
+        const dr = target.r - r;
+        const dc = target.c - c;
+        if (type === 'P') {
+          const dir = byColor === 'w' ? 1 : -1;
+          if (dr === dir && Math.abs(dc) === 1) return true;
+        } else if (type === 'N') {
+          if ((Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2)) return true;
+        } else if (type === 'K') {
+          if (Math.abs(dr) <= 1 && Math.abs(dc) <= 1 && (dr !== 0 || dc !== 0)) return true;
+        } else {
+          const isDiag = Math.abs(dr) === Math.abs(dc) && dr !== 0;
+          const isOrtho = (dr === 0 || dc === 0) && (dr !== 0 || dc !== 0);
+          if ((type === 'B' && !isDiag) || (type === 'R' && !isOrtho) || (type === 'Q' && !isDiag && !isOrtho)) continue;
+          const stepR = dr === 0 ? 0 : dr / Math.abs(dr);
+          const stepC = dc === 0 ? 0 : dc / Math.abs(dc);
+          let cr = r + stepR, cc = c + stepC, blocked = false;
+          while (cr !== target.r || cc !== target.c) {
+            if (board[rcToSq(cr, cc)]) { blocked = true; break; }
+            cr += stepR; cc += stepC;
+          }
+          if (!blocked) return true;
+        }
+      }
+      return false;
+    }
+
+    function findKing(board, color) {
+      for (const [sq, p] of Object.entries(board)) if (p === color + 'K') return sq;
+      return null;
+    }
+
+    function getLegalMovesFrom(board, fromSq, ctx) {
+      const piece = board[fromSq];
+      if (!piece) return [];
+      const color = piece[0], opp = color === 'w' ? 'b' : 'w', type = piece[1];
+      const { r, c } = sqToRC(fromSq);
+      const candidates = [];
+      const pushIfValid = (tr, tc, extra = {}) => {
+        const toSq = rcToSq(tr, tc);
+        if (!toSq) return;
+        const target = board[toSq];
+        if (target && target[0] === color) return;
+        candidates.push({ to: toSq, ...extra });
+      };
+
+      if (type === 'P') {
+        const dir = color === 'w' ? 1 : -1;
+        const startRank = color === 'w' ? 1 : 6;
+        const oneSq = rcToSq(r + dir, c);
+        if (oneSq && !board[oneSq]) {
+          candidates.push({ to: oneSq });
+          const twoSq = rcToSq(r + 2 * dir, c);
+          if (r === startRank && twoSq && !board[twoSq]) candidates.push({ to: twoSq });
+        }
+        for (const dc of [-1, 1]) {
+          const capSq = rcToSq(r + dir, c + dc);
+          if (!capSq) continue;
+          if (board[capSq] && board[capSq][0] === opp) candidates.push({ to: capSq });
+          else if (ctx.enPassantTarget && capSq === ctx.enPassantTarget) candidates.push({ to: capSq, enPassantCapture: rcToSq(r, c + dc) });
+        }
+      } else if (type === 'N') {
+        [[2,1],[2,-1],[-2,1],[-2,-1],[1,2],[1,-2],[-1,2],[-1,-2]].forEach(([dr, dc]) => pushIfValid(r + dr, c + dc));
+      } else if (type === 'K') {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) pushIfValid(r + dr, c + dc);
+        if (!isSquareAttacked(board, fromSq, opp)) {
+          const rank = color === 'w' ? '1' : '8';
+          if (ctx.castling[color + 'K'] && !board['f' + rank] && !board['g' + rank] && !isSquareAttacked(board, 'f' + rank, opp) && !isSquareAttacked(board, 'g' + rank, opp))
+            candidates.push({ to: 'g' + rank, castle: 'K' });
+          if (ctx.castling[color + 'Q'] && !board['d' + rank] && !board['c' + rank] && !board['b' + rank] && !isSquareAttacked(board, 'd' + rank, opp) && !isSquareAttacked(board, 'c' + rank, opp))
+            candidates.push({ to: 'c' + rank, castle: 'Q' });
+        }
+      } else {
+        const dirs = [];
+        if (type === 'B' || type === 'Q') dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+        if (type === 'R' || type === 'Q') dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+        for (const [dr, dc] of dirs) {
+          let cr = r + dr, cc = c + dc;
+          while (cr >= 0 && cr <= 7 && cc >= 0 && cc <= 7) {
+            const toSq = rcToSq(cr, cc), target = board[toSq];
+            if (!target) candidates.push({ to: toSq });
+            else { if (target[0] === opp) candidates.push({ to: toSq }); break; }
+            cr += dr; cc += dc;
+          }
+        }
+      }
+
+      return candidates.filter(m => {
+        const sim = cloneBoard(board);
+        sim[m.to] = sim[fromSq];
+        delete sim[fromSq];
+        if (m.enPassantCapture) delete sim[m.enPassantCapture];
+        const kingSq = findKing(sim, color);
+        return kingSq && !isSquareAttacked(sim, kingSq, opp);
+      });
+    }
+
+    // ==============================
+    // 6. ESTADO Y PERSISTENCIA
+    // ==============================
+    const state = {
+      screen: 'menu',
+      openingIndex: 0,
+      mode: 'learn',
+      step: 0,
+      flipped: false,
+      selectedSquare: null,
+      legalTargets: [],
+      showHint: false,
+      completed: new Set(),
+      board: {},
+      ctx: { enPassantTarget: null, castling: { wK: true, wQ: true, bK: true, bQ: true } },
+      errorMove: null,
+      locked: false,
+      settings: {
+        lang: 'es',
+        theme: 'dark',
+        boardTheme: 'classic',
+        showCoords: true,
+        showHints: true,
+        sound: true
+      }
+    };
+
+    let autoTimer = null;
+    let dragState = null;
+
+    try {
+      const savedDone = JSON.parse(localStorage.getItem('chess_openings_completed') || '[]');
+      if (Array.isArray(savedDone)) state.completed = new Set(savedDone);
+      const savedSettings = JSON.parse(localStorage.getItem('chess_openings_settings') || 'null');
+      if (savedSettings && typeof savedSettings === 'object') {
+        state.settings = { ...state.settings, ...savedSettings };
+      }
+    } catch (e) {}
+
+    function t(key) {
+      return I18N[state.settings.lang][key];
+    }
+
+    function saveProgress() {
+      try { localStorage.setItem('chess_openings_completed', JSON.stringify([...state.completed])); } catch (e) {}
+    }
+
+    function saveSettings() {
+      try { localStorage.setItem('chess_openings_settings', JSON.stringify(state.settings)); } catch (e) {}
+    }
+
+    // FIX: Always marks opening as completed when reaching final move (White OR Black, Learn OR Practice)
+    function markOpeningCompleted(opId) {
+      const wasNew = !state.completed.has(opId);
+      state.completed.add(opId);
+      saveProgress();
+      updateProgressUI();
+      renderSidebar();
+      if (wasNew) playSound('complete');
+    }
+
+    // ==============================
+    // 7. DOM REFS
+    // ==============================
+    const els = {
+      menuScreen: document.getElementById('menuScreen'),
+      appScreen: document.getElementById('appScreen'),
+      menuProgressText: document.getElementById('menuProgressText'),
+      menuProgressBar: document.getElementById('menuProgressBar'),
+      startLearnBtn: document.getElementById('startLearnBtn'),
+      startPracticeBtn: document.getElementById('startPracticeBtn'),
+      appThemeToggle: document.getElementById('appThemeToggle'),
+      menuSettingsTopBtn: document.getElementById('menuSettingsTopBtn'),
+      openSettingsHeaderBtn: document.getElementById('openSettingsHeaderBtn'),
+      backToMenuBtn: document.getElementById('backToMenuBtn'),
+      openingsList: document.getElementById('openingsList'),
+      progressText: document.getElementById('progressText'),
+      progressBar: document.getElementById('progressBar'),
+      chessboard: document.getElementById('chessboard'),
+      arrowLayer: document.getElementById('arrowLayer'),
+      ecoCode: document.getElementById('ecoCode'),
+      sideBadge: document.getElementById('sideBadge'),
+      openingTitle: document.getElementById('openingTitle'),
+      statusBanner: document.getElementById('statusBanner'),
+      statusIcon: document.getElementById('statusIcon'),
+      statusText: document.getElementById('statusText'),
+      stepCounter: document.getElementById('stepCounter'),
+      movesList: document.getElementById('movesList'),
+      benefitSummary: document.getElementById('benefitSummary'),
+      benefitPoints: document.getElementById('benefitPoints'),
+      modeLearnBtn: document.getElementById('modeLearnBtn'),
+      modePracticeBtn: document.getElementById('modePracticeBtn'),
+      learnControls: document.getElementById('learnControls'),
+      practiceControls: document.getElementById('practiceControls'),
+      prevMoveBtn: document.getElementById('prevMoveBtn'),
+      nextMoveBtn: document.getElementById('nextMoveBtn'),
+      hintBtn: document.getElementById('hintBtn'),
+      retryBtn: document.getElementById('retryBtn'),
+      flipBoardBtn: document.getElementById('flipBoardBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      sidebar: document.getElementById('sidebar'),
+      sidebarOverlay: document.getElementById('sidebarOverlay'),
+      openSidebarBtn: document.getElementById('openSidebarBtn'),
+      settingsModal: document.getElementById('settingsModal'),
+      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+      settingLang: document.getElementById('settingLang'),
+      settingTheme: document.getElementById('settingTheme'),
+      boardSwatches: document.getElementById('boardSwatches'),
+      settingCoords: document.getElementById('settingCoords'),
+      settingHints: document.getElementById('settingHints'),
+      settingSound: document.getElementById('settingSound'),
+      resetProgressTriggerBtn: document.getElementById('resetProgressTriggerBtn'),
+      resetConfirmBox: document.getElementById('resetConfirmBox'),
+      cancelResetBtn: document.getElementById('cancelResetBtn'),
+      confirmResetBtn: document.getElementById('confirmResetBtn')
+    };
+
+    function getCurrentOpening() { return OPENINGS[state.openingIndex]; }
+
+    function isUserTurnInPractice() {
+      const op = getCurrentOpening();
+      if (state.step >= op.moves.length) return false;
+      const moveColor = state.step % 2 === 0 ? 'w' : 'b';
+      return moveColor === op.side;
+    }
+
+    function syncPosition() {
+      const res = getMoveHistoryContext(getCurrentOpening(), state.step);
+      state.board = res.board;
+      state.ctx = res;
+    }
+
+    // ==============================
+    // 8. APLICAR CONFIGURACIÓN E IDIOMA
+    // ==============================
+    function applyAllSettings() {
+      const s = state.settings;
+      document.documentElement.lang = s.lang;
+      document.documentElement.setAttribute('data-theme', s.theme);
+      document.documentElement.setAttribute('data-board', s.boardTheme);
+
+      // Traducir elementos estáticos
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        const val = I18N[s.lang][key];
+        if (typeof val === 'string') el.textContent = val;
+      });
+
+      const isLight = s.theme === 'light';
+      document.getElementById('appThemeIcon').textContent = isLight ? '🌙' : '☀️';
+      document.getElementById('appThemeLabel').textContent = isLight ? t('darkShort') : t('lightShort');
+
+      // Sincronizar controles del modal
+      els.settingLang.value = s.lang;
+      els.settingTheme.value = s.theme;
+      els.settingCoords.checked = s.showCoords;
+      els.settingHints.checked = s.showHints;
+      els.settingSound.checked = s.sound;
+      els.boardSwatches.querySelectorAll('.swatch-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.boardChoice === s.boardTheme);
+      });
+
+      updateProgressUI();
+      updateModeMessage();
+      renderAll();
+    }
+
+    function setStatus(text, type = 'normal', icon = 'ℹ️') {
+      els.statusBanner.className = 'status-banner' + (type !== 'normal' ? ` ${type}` : '');
+      els.statusIcon.textContent = icon;
+      els.statusText.textContent = text;
+    }
+
+    function updateProgressUI() {
+      const total = OPENINGS.length;
+      const done = state.completed.size;
+      const pct = `${(done / total) * 100}%`;
+      els.progressText.textContent = `${done} / ${total}`;
+      els.progressBar.style.width = pct;
+      els.menuProgressText.textContent = t('progressSuffix')(done, total);
+      els.menuProgressBar.style.width = pct;
+    }
+
+    // ==============================
+    // 9. RENDERIZADO
+    // ==============================
+    function renderSidebar() {
+      updateProgressUI();
+      const lang = state.settings.lang;
+      els.openingsList.innerHTML = '';
+      OPENINGS.forEach((op, idx) => {
+        const isActive = idx === state.openingIndex;
+        const isCompleted = state.completed.has(op.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `opening-item${isActive ? ' active' : ''}${isCompleted ? ' completed' : ''}`;
+        btn.innerHTML = `
+          <div class="opening-info">
+            <div class="opening-name-row">
+              <span class="opening-name"><span class="eco-mini">${op.eco}</span>${op.name[lang]}</span>
+              <span class="side-badge ${op.side === 'w' ? 'side-white' : 'side-black'}">${op.side === 'w' ? t('whiteShort') : t('blackShort')}</span>
+            </div>
+            <div class="opening-moves-preview">${op.preview}</div>
+          </div>
+          <div class="check-badge" title="${isCompleted ? t('completed') : t('pending')}">✓</div>
+        `;
+        btn.addEventListener('click', () => {
+          selectOpening(idx);
+          closeMobileSidebar();
+        });
+        els.openingsList.appendChild(btn);
+      });
+    }
+
+    function squareToCoords(sq) {
+      const fileIdx = FILES.indexOf(sq[0]);
+      const rankIdx = parseInt(sq[1], 10) - 1;
+      const col = state.flipped ? 7 - fileIdx : fileIdx;
+      const row = state.flipped ? rankIdx : 7 - rankIdx;
+      return { x: col * 100 + 50, y: row * 100 + 50 };
+    }
+
+    function renderArrow(from, to) {
+      const defs = els.arrowLayer.querySelector('defs').outerHTML;
+      if (!from || !to) { els.arrowLayer.innerHTML = defs; return; }
+      const p1 = squareToCoords(from), p2 = squareToCoords(to);
+      const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy);
+      const endX = p2.x - (dx / len) * 20, endY = p2.y - (dy / len) * 20;
+      els.arrowLayer.innerHTML = `${defs}
+        <line x1="${p1.x}" y1="${p1.y}" x2="${endX}" y2="${endY}"
+              stroke="rgba(255, 170, 0, 0.88)" stroke-width="18" stroke-linecap="round"
+              marker-end="url(#arrowhead)" />`;
+    }
+
+    function renderBoard() {
+      syncPosition();
+      const op = getCurrentOpening();
+      const boardToRender = cloneBoard(state.board);
+      if (state.errorMove) {
+        boardToRender[state.errorMove.to] = boardToRender[state.errorMove.from];
+        delete boardToRender[state.errorMove.from];
+      }
+
+      const lastMove = state.step > 0 ? op.moves[state.step - 1] : null;
+      const nextMove = state.step < op.moves.length ? op.moves[state.step] : null;
+      const showGuide = !state.errorMove && nextMove && (state.mode === 'learn' || state.showHint);
+
+      els.chessboard.innerHTML = '';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const fileIdx = state.flipped ? 7 - c : c;
+          const rankIdx = state.flipped ? r : 7 - r;
+          const sqName = FILES[fileIdx] + (rankIdx + 1);
+          const isLight = (fileIdx + rankIdx) % 2 === 1;
+
+          const sqEl = document.createElement('div');
+          sqEl.className = `square ${isLight ? 'light' : 'dark'}`;
+          sqEl.dataset.square = sqName;
+
+          if (lastMove && (sqName === lastMove.from || sqName === lastMove.to)) sqEl.classList.add('last-move');
+          if (state.selectedSquare === sqName) sqEl.classList.add('selected');
+          if (state.errorMove && sqName === state.errorMove.to) sqEl.classList.add('error-flash');
+          if (showGuide) {
+            if (sqName === nextMove.from) sqEl.classList.add('guide-from');
+            if (sqName === nextMove.to) sqEl.classList.add('guide-to');
+          }
+
+          if (state.settings.showCoords) {
+            if (c === 0) {
+              const rankLabel = document.createElement('span');
+              rankLabel.className = 'coord-rank';
+              rankLabel.textContent = rankIdx + 1;
+              sqEl.appendChild(rankLabel);
+            }
+            if (r === 7) {
+              const fileLabel = document.createElement('span');
+              fileLabel.className = 'coord-file';
+              fileLabel.textContent = FILES[fileIdx];
+              sqEl.appendChild(fileLabel);
+            }
+          }
+
+          if (state.settings.showHints && state.legalTargets.includes(sqName)) {
+            const indicator = document.createElement('div');
+            indicator.className = boardToRender[sqName] ? 'hint-ring' : 'hint-dot';
+            sqEl.appendChild(indicator);
+          }
+
+          const piece = boardToRender[sqName];
+          if (piece) {
+            const pieceEl = document.createElement('div');
+            pieceEl.className = 'piece';
+            if (dragState && dragState.fromSq === sqName && dragState.moved) pieceEl.classList.add('is-dragging-source');
+            pieceEl.innerHTML = PIECE_SVGS[piece];
+            sqEl.appendChild(pieceEl);
+          }
+          els.chessboard.appendChild(sqEl);
+        }
+      }
+      renderArrow(showGuide ? nextMove.from : null, showGuide ? nextMove.to : null);
+    }
+
+    function renderInfoPanel() {
+      const op = getCurrentOpening();
+      const lang = state.settings.lang;
+      els.ecoCode.textContent = op.eco;
+      els.openingTitle.textContent = op.name[lang];
+      els.sideBadge.textContent = op.side === 'w' ? t('white') : t('black');
+      els.sideBadge.className = `side-badge ${op.side === 'w' ? 'side-white' : 'side-black'}`;
+      els.stepCounter.textContent = `${state.step} / ${op.moves.length}`;
+
+      els.movesList.innerHTML = '';
+      for (let i = 0; i < op.moves.length; i += 2) {
+        const moveNum = Math.floor(i / 2) + 1;
+        const wMove = op.moves[i];
+        const bMove = op.moves[i + 1];
+        const wHidden = state.mode === 'practice' && i >= state.step;
+        const bHidden = state.mode === 'practice' && (i + 1) >= state.step;
+
+        const row = document.createElement('div');
+        row.className = 'move-row';
+        row.innerHTML = `
+          <span class="move-num">${moveNum}.</span>
+          <span class="move-pill ${i < state.step ? 'done' : ''} ${i === state.step - 1 ? 'current' : ''} ${wHidden ? 'hidden-move' : ''}">
+            ${wHidden ? '???' : wMove.san}
+          </span>
+          <span class="move-pill ${bMove ? (i + 1 < state.step ? 'done' : '') : ''} ${i + 1 === state.step - 1 ? 'current' : ''} ${bMove && bHidden ? 'hidden-move' : ''}">
+            ${bMove ? (bHidden ? '???' : bMove.san) : ''}
+          </span>
+        `;
+        els.movesList.appendChild(row);
+      }
+
+      els.benefitSummary.textContent = op.summary[lang];
+      els.benefitPoints.innerHTML = op.benefits[lang].map(b => `<li>${b}</li>`).join('');
+
+      els.prevMoveBtn.disabled = state.step <= 0 || state.locked;
+      els.nextMoveBtn.disabled = state.step >= op.moves.length || state.locked;
+      els.hintBtn.disabled = state.step >= op.moves.length || !isUserTurnInPractice() || state.locked;
+
+      els.learnControls.style.display = state.mode === 'learn' ? 'flex' : 'none';
+      els.practiceControls.style.display = state.mode === 'practice' ? 'flex' : 'none';
+      els.modeLearnBtn.classList.toggle('active', state.mode === 'learn');
+      els.modePracticeBtn.classList.toggle('active', state.mode === 'practice');
+    }
+
+    function renderAll() {
+      renderSidebar();
+      renderBoard();
+      renderInfoPanel();
+    }
+
+    // ==============================
+    // 10. LÓGICA DEL JUEGO
+    // ==============================
+    function clearTimers() {
+      if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+      state.locked = false;
+      state.errorMove = null;
+    }
+
+    function openTrainer(mode) {
+      state.screen = 'app';
+      state.mode = mode;
+      els.menuScreen.classList.add('hidden');
+      els.appScreen.classList.add('active');
+      selectOpening(state.openingIndex);
+    }
+
+    function backToMenu() {
+      clearTimers();
+      state.screen = 'menu';
+      els.appScreen.classList.remove('active');
+      els.menuScreen.classList.remove('hidden');
+      updateProgressUI();
+    }
+
+    function selectOpening(index) {
+      clearTimers();
+      state.openingIndex = index;
+      state.step = 0;
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      state.showHint = false;
+      state.flipped = OPENINGS[index].side === 'b';
+      updateModeMessage();
+      renderAll();
+      maybeTriggerOpponentMove();
+    }
+
+    function updateModeMessage() {
+      const op = getCurrentOpening();
+      const lang = state.settings.lang;
+      if (state.mode === 'learn') {
+        if (state.step === 0) setStatus(t('statusLearnStart'), 'normal', '📖');
+        else if (state.step >= op.moves.length) setStatus(t('statusLearnDone')(op.name[lang]), 'success', '✅');
+        else {
+          const next = op.moves[state.step];
+          const colorText = state.step % 2 === 0 ? t('white') : t('black');
+          setStatus(t('statusLearnNext')(colorText, next.san), 'normal', '➡️');
+        }
+      } else {
+        if (state.step >= op.moves.length) setStatus(t('statusPracticeDone')(op.name[lang]), 'success', '🏆');
+        else if (isUserTurnInPractice()) {
+          const sideText = op.side === 'w' ? t('white').toLowerCase() : t('black').toLowerCase();
+          setStatus(t('statusPracticeTurn')(sideText), 'normal', '🎯');
+        } else setStatus(t('statusPracticeOpp'), 'info', '⏳');
+      }
+    }
+
+    function maybeTriggerOpponentMove() {
+      if (state.mode !== 'practice') return;
+      const op = getCurrentOpening();
+      if (state.step >= op.moves.length) return;
+
+      const moveColor = state.step % 2 === 0 ? 'w' : 'b';
+      if (moveColor !== op.side) {
+        state.locked = true;
+        autoTimer = setTimeout(() => {
+          state.step++;
+          state.locked = false;
+          playSound('move');
+          // FIX: Check completion AFTER opponent's final move too (e.g. Black openings ending on a White reply)
+          if (state.step >= op.moves.length) {
+            markOpeningCompleted(op.id);
+          }
+          updateModeMessage();
+          renderAll();
+        }, 520);
+      }
+    }
+
+    function attemptMove(fromSq, toSq) {
+      if (state.locked) return;
+      const op = getCurrentOpening();
+      if (state.step >= op.moves.length) return;
+      if (state.mode === 'practice' && !isUserTurnInPractice()) return;
+
+      syncPosition();
+      const legalMoves = getLegalMovesFrom(state.board, fromSq, state.ctx);
+      const isLegal = legalMoves.some(m => m.to === toSq);
+
+      state.selectedSquare = null;
+      state.legalTargets = [];
+
+      if (!isLegal) { renderBoard(); return; }
+
+      const expected = op.moves[state.step];
+      if (fromSq === expected.from && toSq === expected.to) {
+        state.step++;
+        state.showHint = false;
+
+        if (state.step >= op.moves.length) {
+          markOpeningCompleted(op.id);
+          updateModeMessage();
+          renderAll();
+          return;
+        }
+
+        playSound(state.mode === 'practice' ? 'correct' : 'move');
+        if (state.mode === 'practice') setStatus(t('statusCorrect')(expected.san), 'success', '✓');
+        else updateModeMessage();
+        renderAll();
+        maybeTriggerOpponentMove();
+      } else {
+        if (state.mode === 'practice') {
+          state.errorMove = { from: fromSq, to: toSq };
+          state.locked = true;
+          playSound('error');
+          setStatus(t('statusWrong'), 'error', '✗');
+          renderBoard();
+          renderInfoPanel();
+          autoTimer = setTimeout(() => {
+            state.errorMove = null;
+            state.locked = false;
+            updateModeMessage();
+            renderBoard();
+            renderInfoPanel();
+          }, 650);
+        } else {
+          setStatus(t('statusLearnHint')(expected.san), 'info', '💡');
+          renderBoard();
+        }
+      }
+    }
+
+    // ==============================
+    // 11. DRAG & DROP + CLIC
+    // ==============================
+    function getSquareFromPoint(clientX, clientY) {
+      const rect = els.chessboard.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+      const col = Math.floor(((clientX - rect.left) / rect.width) * 8);
+      const row = Math.floor(((clientY - rect.top) / rect.height) * 8);
+      if (col < 0 || col > 7 || row < 0 || row > 7) return null;
+      const fileIdx = state.flipped ? 7 - col : col;
+      const rankIdx = state.flipped ? row : 7 - row;
+      return FILES[fileIdx] + (rankIdx + 1);
+    }
+
+    function clearDragOverHighlight() {
+      els.chessboard.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    }
+
+    function cleanupDrag() {
+      if (dragState && dragState.ghostEl) dragState.ghostEl.remove();
+      clearDragOverHighlight();
+      dragState = null;
+    }
+
+    els.chessboard.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (state.locked) return;
+      const op = getCurrentOpening();
+      if (state.step >= op.moves.length) return;
+      if (state.mode === 'practice' && !isUserTurnInPractice()) return;
+
+      const sqName = getSquareFromPoint(e.clientX, e.clientY);
+      if (!sqName) return;
+
+      syncPosition();
+      const turnColor = state.step % 2 === 0 ? 'w' : 'b';
+      const piece = state.board[sqName];
+
+      if (state.selectedSquare && state.legalTargets.includes(sqName)) {
+        attemptMove(state.selectedSquare, sqName);
+        return;
+      }
+
+      if (piece && piece[0] === turnColor) {
+        state.selectedSquare = sqName;
+        state.legalTargets = getLegalMovesFrom(state.board, sqName, state.ctx).map(m => m.to);
+        const sqRect = els.chessboard.querySelector(`[data-square="${sqName}"]`)?.getBoundingClientRect();
+        dragState = {
+          fromSq: sqName, piece, startX: e.clientX, startY: e.clientY,
+          size: sqRect ? sqRect.width : 64, moved: false, ghostEl: null
+        };
+        renderBoard();
+      } else {
+        state.selectedSquare = null;
+        state.legalTargets = [];
+        renderBoard();
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragState) return;
+      const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+      if (!dragState.moved && dist > 4) {
+        dragState.moved = true;
+        const ghost = document.createElement('div');
+        ghost.className = 'dragging-piece';
+        ghost.style.width = `${dragState.size}px`;
+        ghost.style.height = `${dragState.size}px`;
+        ghost.innerHTML = PIECE_SVGS[dragState.piece];
+        document.body.appendChild(ghost);
+        dragState.ghostEl = ghost;
+        const srcPiece = els.chessboard.querySelector(`[data-square="${dragState.fromSq}"] .piece`);
+        if (srcPiece) srcPiece.classList.add('is-dragging-source');
+      }
+      if (dragState.moved && dragState.ghostEl) {
+        dragState.ghostEl.style.left = `${e.clientX}px`;
+        dragState.ghostEl.style.top = `${e.clientY}px`;
+        clearDragOverHighlight();
+        const hoverSq = getSquareFromPoint(e.clientX, e.clientY);
+        if (hoverSq) {
+          const el = els.chessboard.querySelector(`[data-square="${hoverSq}"]`);
+          if (el) el.classList.add('drag-over');
+        }
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!dragState) return;
+      const { fromSq, moved } = dragState;
+      cleanupDrag();
+      if (moved) {
+        const dropSq = getSquareFromPoint(e.clientX, e.clientY);
+        if (dropSq && dropSq !== fromSq) attemptMove(fromSq, dropSq);
+        else renderBoard();
+      }
+    });
+
+    window.addEventListener('pointercancel', () => {
+      if (dragState) { cleanupDrag(); renderBoard(); }
+    });
+
+    // ==============================
+    // 12. EVENTOS DE UI Y CONFIGURACIÓN
+    // ==============================
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      saveSettings();
+      applyAllSettings();
+    }
+
+    function openSettingsModal() {
+      els.resetConfirmBox.classList.remove('open');
+      els.settingsModal.classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      els.settingsModal.classList.remove('open');
+    }
+
+    function resetOpening() {
+      clearTimers();
+      state.step = 0;
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      state.showHint = false;
+      updateModeMessage();
+      renderAll();
+      maybeTriggerOpponentMove();
+    }
+
+    function setMode(newMode) {
+      if (state.mode === newMode) return;
+      clearTimers();
+      state.mode = newMode;
+      state.step = 0;
+      state.selectedSquare = null;
+      state.legalTargets = [];
+      state.showHint = false;
+      updateModeMessage();
+      renderAll();
+      maybeTriggerOpponentMove();
+    }
+
+    function closeMobileSidebar() {
+      els.sidebar.classList.remove('open');
+      els.sidebarOverlay.classList.remove('open');
+    }
+
+    els.startLearnBtn.addEventListener('click', () => openTrainer('learn'));
+    els.startPracticeBtn.addEventListener('click', () => openTrainer('practice'));
+    els.backToMenuBtn.addEventListener('click', backToMenu);
+    els.appThemeToggle.addEventListener('click', toggleTheme);
+
+    els.menuSettingsTopBtn.addEventListener('click', openSettingsModal);
+    els.openSettingsHeaderBtn.addEventListener('click', openSettingsModal);
+    els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+    els.settingsModal.addEventListener('click', (e) => { if (e.target === els.settingsModal) closeSettingsModal(); });
+
+    els.settingLang.addEventListener('change', (e) => { state.settings.lang = e.target.value; saveSettings(); applyAllSettings(); });
+    els.settingTheme.addEventListener('change', (e) => { state.settings.theme = e.target.value; saveSettings(); applyAllSettings(); });
+    els.settingCoords.addEventListener('change', (e) => { state.settings.showCoords = e.target.checked; saveSettings(); renderBoard(); });
+    els.settingHints.addEventListener('change', (e) => { state.settings.showHints = e.target.checked; saveSettings(); renderBoard(); });
+    els.settingSound.addEventListener('change', (e) => { state.settings.sound = e.target.checked; saveSettings(); });
+
+    els.boardSwatches.addEventListener('click', (e) => {
+      const btn = e.target.closest('.swatch-btn');
+      if (!btn) return;
+      state.settings.boardTheme = btn.dataset.boardChoice;
+      saveSettings();
+      applyAllSettings();
+    });
+
+    els.resetProgressTriggerBtn.addEventListener('click', () => els.resetConfirmBox.classList.add('open'));
+    els.cancelResetBtn.addEventListener('click', () => els.resetConfirmBox.classList.remove('open'));
+    els.confirmResetBtn.addEventListener('click', () => {
+      state.completed.clear();
+      saveProgress();
+      els.resetConfirmBox.classList.remove('open');
+      updateProgressUI();
+      renderSidebar();
+    });
+
+    els.modeLearnBtn.addEventListener('click', () => setMode('learn'));
+    els.modePracticeBtn.addEventListener('click', () => setMode('practice'));
+    els.resetBtn.addEventListener('click', resetOpening);
+    els.retryBtn.addEventListener('click', resetOpening);
+    els.flipBoardBtn.addEventListener('click', () => { state.flipped = !state.flipped; renderBoard(); });
+
+    els.prevMoveBtn.addEventListener('click', () => {
+      if (state.step > 0 && !state.locked) {
+        state.step--;
+        state.selectedSquare = null;
+        state.legalTargets = [];
+        playSound('move');
+        updateModeMessage();
+        renderAll();
+      }
+    });
+
+    els.nextMoveBtn.addEventListener('click', () => {
+      const op = getCurrentOpening();
+      if (state.step < op.moves.length && !state.locked) {
+        state.step++;
+        state.selectedSquare = null;
+        state.legalTargets = [];
+        // FIX: Mark opening as learned when stepping to the final move in Learn mode (White or Black)
+        if (state.step >= op.moves.length) {
+          markOpeningCompleted(op.id);
+        } else {
+          playSound('move');
+        }
+        updateModeMessage();
+        renderAll();
+      }
+    });
+
+    els.hintBtn.addEventListener('click', () => {
+      if (state.mode === 'practice' && isUserTurnInPractice() && !state.locked) {
+        state.showHint = true;
+        const expected = getCurrentOpening().moves[state.step];
+        setStatus(t('statusHint')(expected.san, expected.from, expected.to), 'info', '💡');
+        renderBoard();
+      }
+    });
+
+    els.openSidebarBtn.addEventListener('click', () => {
+      els.sidebar.classList.add('open');
+      els.sidebarOverlay.classList.add('open');
+    });
+    els.sidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+    // Inicialización
+    applyAllSettings();
+  </script>
+</body>
+</html>
